@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:5.7
+    environment:
+      MYSQL_ROOT_PASSWORD: Senha123
+      MYSQL_DATABASE: meubanco
+    volumes:
+      # O MySQL roda scripts dentro dessa pasta automaticamente ao iniciar
+      - ./banco.sql:/docker-entrypoint-initdb.d/banco.sql
+    networks:
+      - minha-rede
+
+  app:
+    image: webdevops/php-apache:alpine-php7
+    volumes:
+      - ./index.php:/app/index.php
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASS: Senha123
+      DB_NAME: meubanco
+    depends_on:
+      - db
+    networks:
+      - minha-rede
+    deploy:
+      replicas: 3 # Sobe 3 instâncias do PHP para o Nginx balancear
+
+  proxy:
+    build: .
+    ports:
+      - "4500:4500"
+    depends_on:
+      - app
+    networks:
+      - minha-rede
+
+networks:
+  minha-rede:
+    driver: bridge
